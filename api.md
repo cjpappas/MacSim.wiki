@@ -40,13 +40,92 @@ setInterval(() => {
 ```
 
 ## Data specification
+This section outlines how data is received, stored and exposed to the user via the api. Data in the general section exist for all simulations, whereas data in specified sections **only** exist for said simulations. If you try to access this from a different type of simulation, it will be `undefined`.
+
+### General
 | Data | Description | Topic | Incoming Type | Stored Location | Stored Type |
 | ---- | ----------- | ------ | ------------- | --------------- | ----------- |
-| Latitude | Current latitude of the craft | `/wamv/sensors/gps/gps/fix` | `Float` | `getPosition().lat` | `Float` |
-| Longitude | Current longitude of the craft | `/wamv/sensors/gps/gps/fix` | `Float` | `getPosition().lng` | `Float` |
-| Heading | Current heading of the craft, stored as degrees from north, clockwise | `/wamv/sensors/imu/imu/data` | `Float` representing a [quaternion](https://en.wikipedia.org/wiki/Quaternion) | `getPosition().heading` | `Float` representing degrees clockwise from north |
-| X velocity | The current estimated velocity of the craft in the west direction | `/wamv/sensors/gps/gps/fix_velocity` | `Float` estimated to represent metres per second | `getGPSVelocity().x` | `Float` (in future will be knots) |
-| Y velocity | The current estimated velocity of the craft in the north direction | `/wamv/sensors/gps/gps/fix_velocity` | `Float` estimated to represent metres per second | `getGPSVelocity().y` | `Float` (in future will be knots) |
+| Latitude | Current latitude of the craft | `/wamv/sensors/gps/gps/fix` | `float` | `getPosition().lat` | `float` |
+| Longitude | Current longitude of the craft | `/wamv/sensors/gps/gps/fix` | `float` | `getPosition().lng` | `float` |
+| Heading | Current heading of the craft, stored as degrees from north, clockwise | `/wamv/sensors/imu/imu/data` | `float` representing a [quaternion](https://en.wikipedia.org/wiki/Quaternion) | `getPosition().heading` | `float` representing degrees clockwise from north |
+| X velocity | The current estimated velocity of the craft in the west direction | `/wamv/sensors/gps/gps/fix_velocity` | `float` estimated to represent metres per second | `getGPSVelocity().x` | `float` (in future will be knots) |
+| Y velocity | The current estimated velocity of the craft in the north direction | `/wamv/sensors/gps/gps/fix_velocity` | `float` estimated to represent metres per second | `getGPSVelocity().y` | `float` (in future will be knots) |
+| Name | Name of the current task being run by the sim | `/vrx/task/info` | `string` | `getTaskInfo().name` | `string` |
+| State | State of the current task - one of "initial", "ready", "running", "finished" | `/vrx/task/info` | `string` | `getTaskInfo().state` | `string` |
+| Ready time | Sim time when task will be in "ready" state in seconds | `/vrx/task/info` | `int` | `getTaskInfo().ready_time` | `int` representing seconds |
+| Running time | Sim time when task will be in "running" state in seconds | `/vrx/task/info` | `int` | `getTaskInfo().running_time` | `int` representing seconds |
+| Elapsed time | Time since simulation started in seconds (sim time - start time) | `/vrx/task/info` | `int` | `getTaskInfo().elapsed_time` | `int` representing seconds |
+| Remaining time | Remaining time until task times out in seconds | `/vrx/task/info` | `int` | `getTaskInfo().remaining_time` | `int` representing seconds |
+| Timed out | Whether the task has timed out | `/vrx/task/info` | `boolean` | `getTaskInfo().timed_out` | `boolean` |
+| Score | Current score | `/vrx/task/info` | `float` | `getTaskInfo().score` | `float` |
+| Wind heading | The current heading of the wind | `/vrx/debug/wind/direction` | `float` representing a quaternion | `getWindInfo().heading` | `float` representing degrees clockwise from north |
+| Wind speed | The current speed of the wind | `/vrx/debug/wind/speed` | `float` estimated to represent metres per second | `getTaskInfo().score` | `float` (in future will be knots) |
+
+### Station-keeping
+| Data | Description | Topic | Incoming Type | Stored Location | Stored Type |
+| ---- | ----------- | ------ | ------------- | --------------- | ----------- |
+| Goal latitude | Latitude of the goal position | `/vrx/station_keeping/goal` | `float` | `getGoalPosition().lat` | `float` |
+| Goal longitude | Longitude of the goal position | `/vrx/station_keeping/goal` | `float` | `getGoalPosition().lng` | `float` |
+| Goal heading | Heading of the goal position stored as degrees from north, clockwise | `/vrx/station_keeping/goal` | `float` representing a quaternion | `getGoalPosition().heading` | `float` representing degrees clockwise from north |
 
 
 ## Api specification
+This section contains information on the actual methods exposed by the api. Methods in the general section exist for all simulations, whereas methods in specified sections **only** exist for said simulations. If you call these methods from a different type of simulation, they will return `undefined`.
+
+### General
+- `init(url : string) : Object` - Create and initialise a connection to the simulation, running at `url`, and subscribe to the simulation's topics. Returns an object which contains a set of functions to both query information about the simulation and control it. Functions pre-fixed with `get` return information about the simulation, functions pre-fixed with `set` (under `imm`) form the "immediate" part of the api, while the other functions form the high-level part of the api, which return promises. The returned object has the following form:
+```js
+{
+  getPosition,
+  getGoalPosition,
+  getGPSVelocity,
+  getTaskInfo,
+  getWindInfo,
+  imm: {
+    setLeftThrusterAngle,
+    setRightThrusterAngle,
+    setLateralThrusterAngle,
+    setLeftThrusterPower,
+    setRightThrusterPower,
+    setLateralThrusterPower
+  },
+  moveForward,
+  moveBackwards,
+  rotateLeft,
+  rotateRight,
+  stop
+}
+```
+- `getPosition() : Object` - Returns information (latitude, longitude and heading) about the current position of the craft in the simulation. The returned object has the following form:
+```js
+{ heading : float, lat : float, lng : float }
+```
+- `getGPSVelocity() : Object` - Returns the estimated speed in both a north (x) and west (y) direction of the craft in the simulation. The returned object has the following form:
+```js
+{ x : float, y : float }
+```
+- `getTaskInfo() : Object ` - Returns various pieces of information about the current task running in the simulation. The returned object has the following form:
+```js
+{ task : string, state : string, ready_time : int, running_time : int, elapsed_time : int, remaining_time : int, timed_out : boolean, score : float }
+```
+- `getWindInfo() : Object` - Returns heading and speed information about the wind in the simulation. The returned object has the following form:
+```js
+{ heading : float, speed : float }
+```
+- `imm.setLeftThrusterAngle(degrees : float) : void` - Sets the angle of the left thruster of the craft in the simulation. This function makes no guarantees about the success of the request and returns immediately.
+- `imm.setRightThrusterAngle(degrees : float) : void` - Sets the angle of the right thruster of the craft in the simulation. This function makes no guarantees about the success of the request and returns immediately.
+- `imm.setLateralThrusterAngle(degrees : float) : void` - Sets the angle of the lateral thruster of the craft in the simulation. This function makes no guarantees about the success of the request and returns immediately.
+- `imm.setLeftThrusterPower(strength : float) : void` - Sets the power of the left thruster of the craft in the simulation. This function makes no guarantees about the success of the request and returns immediately.
+- `imm.setLeftThrusterPower(strength : float) : void` - Sets the power of the left thruster of the craft in the simulation. This function makes no guarantees about the success of the request and returns immediately.
+- `imm.setLeftThrusterPower(strength : float) : void` - Sets the power of the left thruster of the craft in the simulation. This function makes no guarantees about the success of the request and returns immediately.
+- `moveForward(strength = 1.0: float) : Promise` - Makes a request for the craft to move forward. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+- `moveBackwards(strength = 1.0: float) : Promise` - Makes a request for the craft to move backwards. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+- `rotateLeft(strength = 1.0: float) : Promise` - Makes a request for the craft to rotate left. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+- `rotateRight(strength = 1.0: float) : Promise` - Makes a request for the craft to rotate right. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+- `stop() : Promise` - Makes a request for the craft to stop. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+
+### Station-keeping
+- `getGoalPosition() : Object` - Returns information (latitude, longitude and heading) about the current position of the goal in the simulation. The returned object has the following form:
+```js
+{ lat : float, lng : float, heading : float }
+```
