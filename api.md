@@ -77,7 +77,7 @@ This section contains information on the actual methods exposed by the api. The 
 ```js
 {
   getPosition,
-  getGoalPosition,
+  getGoalPosition,  // <-- ONLY FOR STATION KEEPING SIMULATION
   getGPSVelocity,
   getTaskInfo,
   getWindInfo,
