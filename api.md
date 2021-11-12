@@ -70,7 +70,7 @@ This section outlines how data is received, stored and exposed to the user via t
 
 
 ## Api specification
-This section contains information on the actual methods exposed by the api. Methods in the general section exist for all simulations, whereas methods in specified sections **only** exist for said simulations. If you call these methods from a different type of simulation, they will return `undefined`.
+This section contains information on the actual methods exposed by the api. The first method, `init(url)` is the only exposed method on the api - the other methods are available through the object returned form `init(url)`. Methods in the general section exist for all simulations, whereas methods in specified sections **only** exist for said simulations. If you call these methods from a different type of simulation, they will return `undefined`.
 
 ### General
 - `init(url : string) : Object` - Create and initialise a connection to the simulation, running at `url`, and subscribe to the simulation's topics. Returns an object which contains a set of functions to both query information about the simulation and control it. Functions pre-fixed with `get` return information about the simulation, functions pre-fixed with `set` (under `imm`) form the "immediate" part of the api, while the other functions form the high-level part of the api, which return promises. The returned object has the following form:
@@ -91,8 +91,8 @@ This section contains information on the actual methods exposed by the api. Meth
   },
   moveForward,
   moveBackwards,
-  rotateLeft,
-  rotateRight,
+  rotateAnticlockwise,
+  rotateClockwise,
   stop
 }
 ```
@@ -120,8 +120,8 @@ This section contains information on the actual methods exposed by the api. Meth
 - `imm.setLeftThrusterPower(strength : float) : void` - Sets the power of the left thruster of the craft in the simulation. This function makes no guarantees about the success of the request and returns immediately.
 - `moveForward(strength = 1.0: float) : Promise` - Makes a request for the craft to move forward. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
 - `moveBackwards(strength = 1.0: float) : Promise` - Makes a request for the craft to move backwards. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
-- `rotateLeft(strength = 1.0: float) : Promise` - Makes a request for the craft to rotate left. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
-- `rotateRight(strength = 1.0: float) : Promise` - Makes a request for the craft to rotate right. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+- `rotateAnticlockwise(strength = 1.0: float) : Promise` - Makes a request for the craft to rotate left. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+- `rotateClockwise(strength = 1.0: float) : Promise` - Makes a request for the craft to rotate right. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
 - `stop() : Promise` - Makes a request for the craft to stop. The function returns a `Promise` to ensure the request either succeeds or returns an error.
 
 ### Station-keeping
