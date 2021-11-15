@@ -8,9 +8,13 @@ Currently to access the simulation through the browser, you need to run the dock
 To use the api in a node-based application, you can either download the file from the browser (outline in the section above) or copy the api directly from this repository (or your local version of it).
 
 ## Overview
-The api exposes a single function called `init(url)`. This function takes a url (of the simulation) and is responsible for setting up a connection to the server and subscribing to the various topics. The function will return an object, which contains functions for interacting with the server. 
+The api directly exposes three functions. The `init(url)` function takes a url (of the simulation) and is responsible for setting up a connection to the server and subscribing to the various topics. The function will return an object, which contains functions for interacting with the server. **Note** these function will return default values until a simulation is running, so please ensure that you have started a simulation before trying to initialise a connection with `init(url)`. The other two functions `start_sim(type)` and `stop_sim()` allow you to programatically control the simulation. The `start_sim(type)` takes a given type of simulation to start. At the moment of writing, the only valid stimulation is `"station_keeping"` (with more to be added in future). We recommend waiting roughly 5 seconds after calling these functions to ensure that the simulation has had an adequate amount of time to start up or shutdown. For example, this snippet of code is taken from our hud interface:
+```js
+start_sim("station_keeping");
+setTimeout(() => window.location.reload(), 5000);
+```
 
-These functions allow you to retrieve information about the current state of the simulation (via getters) and provide control over the craft at both a high and low level. High level control functions return a [promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) which can be chained together (see example below), while low level control functions return immediately. A full list of functions can be found below.
+The functions provided by `init(url)` allow you to retrieve information about the current state of the simulation (via getters) and provide control over the craft at both a high and low level. High level control functions return a [promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) which can be chained together (see example below), while low level control functions return immediately. A full list of functions can be found below.
 
 For example, we can send a message to the simulation to control the craft, making it move forward, rotate right and finally stop every 3 seconds.
 
@@ -18,6 +22,7 @@ In the browser:
 ```html
 <script>
   const craft = init(<url_to_sim>);
+
   setInterval(() => {
     craft.moveForward(100)
       .then(() => craft.rotateClockwise(90))
@@ -96,6 +101,8 @@ This section contains information on the actual methods exposed by the api. The 
   stop
 }
 ```
+- `startSim(type : String) : void` - Sends a request to the server to start a given type of simulation. Currently, type can only be "station_keeping".
+- `stopSim() : Promise` - Sends a request to the server to stop the currently running simulation.
 - `getPosition() : Object` - Returns information (latitude, longitude and heading) about the current position of the craft in the simulation. The returned object has the following form:
 ```js
 { heading : float, lat : float, lng : float }
@@ -118,10 +125,10 @@ This section contains information on the actual methods exposed by the api. The 
 - `imm.setLeftThrusterPower(strength : float) : void` - Sets the power of the left thruster of the craft in the simulation. This function makes no guarantees about the success of the request and returns immediately.
 - `imm.setLeftThrusterPower(strength : float) : void` - Sets the power of the left thruster of the craft in the simulation. This function makes no guarantees about the success of the request and returns immediately.
 - `imm.setLeftThrusterPower(strength : float) : void` - Sets the power of the left thruster of the craft in the simulation. This function makes no guarantees about the success of the request and returns immediately.
-- `moveForward(strength = 1.0: float) : Promise` - Makes a request for the craft to move forward, setting all thrusters to the given strength value. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
-- `moveBackwards(strength = 1.0: float) : Promise` - Makes a request for the craft to move backwards, setting all thrusters to (negative) the given strength value. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
-- `rotateAnticlockwise(strength = 1.0: float) : Promise` - Makes a request for the craft to rotate left, setting all thrusters to the given strength value. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
-- `rotateClockwise(strength = 1.0: float) : Promise` - Makes a request for the craft to rotate right, setting all thrusters to the given strength value. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+- `moveForward(strength = 1.0 : float) : Promise` - Makes a request for the craft to move forward, setting all thrusters to the given strength value. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+- `moveBackwards(strength = 1.0 : float) : Promise` - Makes a request for the craft to move backwards, setting all thrusters to (negative) the given strength value. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+- `rotateAnticlockwise(strength = 1.0 : float) : Promise` - Makes a request for the craft to rotate left, setting all thrusters to the given strength value. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
+- `rotateClockwise(strength = 1.0 : float) : Promise` - Makes a request for the craft to rotate right, setting all thrusters to the given strength value. If no strength is provided, the default value is `1.0`. The function returns a `Promise` to ensure the request either succeeds or returns an error.
 - `stop() : Promise` - Makes a request for the craft to stop, setting all thruster powers to 0 and resetting all thruster angles to 0. The function returns a `Promise` to ensure the request either succeeds or returns an error.
 
 ### Station-keeping
