@@ -44,15 +44,22 @@ setInterval(() => {
 }, 3000);
 ```
 
+The api allows you to optionally provide a `setup` and an `act` method.
+
+- The `setup` method is run once after the connection to the server is established and the ROS topics have been subscribed to.
+- The `act` method is a loop that is run every second after the `startSim` function has been called. This function can be reassigned through the built-in code editor whilst the simulation is running.
+
 ## Data specification
 This section outlines how data is received, stored and exposed to the user via the api. Data in the general section exist for all simulations, whereas data in specified sections **only** exist for said simulations. If you try to access this from a different type of simulation, it will be `undefined`.
+
+**NOTE** The browser-based version of the api will not subscribe to the camera topics published by ROS. Instead the browser streams the camera data from a web server on `localhost:8080`.
 
 ### General
 | Data | Description | Topic | Incoming Type | Stored Location | Stored Type |
 | ---- | ----------- | ------ | ------------- | --------------- | ----------- |
 | Latitude | Current latitude of the craft | `/wamv/sensors/gps/gps/fix` | `float` | `getPosition().lat` | `float` |
 | Longitude | Current longitude of the craft | `/wamv/sensors/gps/gps/fix` | `float` | `getPosition().lng` | `float` |
-| Heading | Current heading of the craft, stored as degrees from north, clockwise | `/wamv/sensors/imu/imu/data` | `float` representing a [quaternion](https://en.wikipedia.org/wiki/Quaternion) | `getPosition().heading` | `float` representing degrees clockwise from north |
+| Heading | Current heading of the craft, stored as radians from east, anticlockwise | `/wamv/sensors/imu/imu/data` | `float` representing a [quaternion](https://en.wikipedia.org/wiki/Quaternion) | `getPosition().heading` | `float` representing radians anticlockwise from east |
 | X velocity | The current estimated velocity of the craft in the west direction | `/wamv/sensors/gps/gps/fix_velocity` | `float` estimated to represent metres per second | `getGPSVelocity().x` | `float` (in future will be knots) |
 | Y velocity | The current estimated velocity of the craft in the north direction | `/wamv/sensors/gps/gps/fix_velocity` | `float` estimated to represent metres per second | `getGPSVelocity().y` | `float` (in future will be knots) |
 | Name | Name of the current task being run by the sim | `/vrx/task/info` | `string` | `getTaskInfo().name` | `string` |
@@ -71,7 +78,7 @@ This section outlines how data is received, stored and exposed to the user via t
 | ---- | ----------- | ------ | ------------- | --------------- | ----------- |
 | Goal latitude | Latitude of the goal position | `/vrx/station_keeping/goal` | `float` | `getGoalPosition().lat` | `float` |
 | Goal longitude | Longitude of the goal position | `/vrx/station_keeping/goal` | `float` | `getGoalPosition().lng` | `float` |
-| Goal heading | Heading of the goal position stored as degrees from north, clockwise | `/vrx/station_keeping/goal` | `float` representing a quaternion | `getGoalPosition().heading` | `float` representing degrees clockwise from north |
+| Goal heading | Heading of the goal position stored as radians from east, anticlockwise | `/vrx/station_keeping/goal` | `float` representing a quaternion | `getGoalPosition().heading` | `float` representing radians anticlockwise from east |
 
 
 ## Api specification
@@ -84,6 +91,7 @@ This section contains information on the actual methods exposed by the api. The 
   getPosition,
   getGoalPosition,  // <-- ONLY FOR STATION KEEPING SIMULATION
   getGPSVelocity,
+  getImages,
   getTaskInfo,
   getWindInfo,
   imm: {
@@ -98,11 +106,12 @@ This section contains information on the actual methods exposed by the api. The 
   moveBackwards,
   rotateAnticlockwise,
   rotateClockwise,
-  stop
+  stop,
+  act
 }
 ```
-- `startSim(type : String) : void` - Sends a request to the server to start a given type of simulation. Currently, type can only be "station_keeping".
-- `stopSim() : Promise` - Sends a request to the server to stop the currently running simulation.
+- `startSim(type : String, craft: Object) : void` - Sends a request to the server to start a given type of simulation. Currently, type can only be "station_keeping". This function also calls the act method contained in the craft object, in a loop that will run until the simulation is finished.
+- `stopSim() : Promise` - Sends a request to the server to stop the currently running simulation. This function also resets the internal state of the data within the api.
 - `getPosition() : Object` - Returns information (latitude, longitude and heading) about the current position of the craft in the simulation. The returned object has the following form:
 ```js
 { heading : float, lat : float, lng : float }
@@ -110,6 +119,10 @@ This section contains information on the actual methods exposed by the api. The 
 - `getGPSVelocity() : Object` - Returns the estimated speed in both a north (x) and west (y) direction of the craft in the simulation. The returned object has the following form:
 ```js
 { x : float, y : float }
+```
+- `getImages() : Array` - Returns an array of object containing image data from each of the cameras on the craft. Each images object has the form:
+```js
+{ height: int, width: int, encoding: string, step: int, data: Array }
 ```
 - `getTaskInfo() : Object ` - Returns various pieces of information about the current task running in the simulation. The returned object has the following form:
 ```js
