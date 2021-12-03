@@ -63,6 +63,76 @@ craft.act = () => {
 };
 ```
 
+### A (bad) Station Keeping Example (Browser)
+This example attempts to make the craft perform the station keeping task from the VRX competition. The algorithm checks to see how far the craft is from the goal.
+
+- If the craft is within 3 metres (chosen randomly), it checks to see if it's current heading matches the goal heading.
+    - If the craft's heading is similar to the goal's, the craft stops.
+    - If it's different, it will turn anticlockwise until it matches the goal's heading.
+- If the craft is too far away from the goal, it tries to determine if the craft is pointing at the goal.
+    - If the craft is pointing at the goal, the craft will move forward towards the goal.
+    - If the craft isn't pointing towards the goal, it will turn anticlockwise until it is.
+
+```js
+// From https://stackoverflow.com/questions/639695/how-to-convert-latitude-or-longitude-to-meters
+function measure(lat1, lon1, lat2, lon2){  // generally used geo measurement function
+    var R = 6378.137; // Radius of earth in KM
+    var dLat = lat2 * Math.PI / 180 - lat1 * Math.PI / 180;
+    var dLon = lon2 * Math.PI / 180 - lon1 * Math.PI / 180;
+    var a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+    var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    var d = R * c;
+    return d * 1000; // meters
+}
+
+// https://gis.stackexchange.com/questions/4139/quick-way-to-determine-if-facing-a-given-lat-lon-pair-with-a-heading
+function visible(lat1, lon1, lat2, lon2, heading, fov){
+    // Estimate lat/long as points on Euclidean plane
+    const [x1, y1] = [lon1 * Math.cos(lat1), lat1];
+    const [x2, y2] = [lon2 * Math.cos(lat2), lat2];
+    const [u, v] = [x2 - x1, y2 - y1];
+    const n = Math.sqrt(Math.pow(u, 2) + Math.pow(v, 2));
+    const [un, vn] = [u/n, v/n];
+    const [a, b] = [Math.sin((heading / Math.PI) * -180), Math.cos((heading / Math.PI) * -180)];
+    const innerProd = (a*u + v*b)/n;
+    return innerProd >= Math.cos(fov / 2);
+}
+
+setInterval(() => {
+    const distance = Math.abs(measure(craft.getPosition().lat,
+        craft.getPosition().lng,
+        craft.getGoalPosition().lat,
+        craft.getGoalPosition().lng));
+    if(distance <= 3){ // Within 3 metres = "close"
+        console.log("We are close!");
+        if(Math.abs(craft.getPosition().heading - craft.getGoalPosition().heading) < 1){
+            console.log("We are facing the right way!");
+            craft.stop(); // Similar heading = stop
+        } else {
+            console.log("We aren't facing the right way!");
+            craft.rotateAnticlockwise(0.5); // Rotate till we get to heading
+        }
+    } else { // No "close" enough to goal yet
+        console.log("We are not close!");
+        const isVisible = visible(craft.getPosition().lat,
+            craft.getPosition().lng,
+            craft.getGoalPosition().lat,
+            craft.getGoalPosition().lng,
+            (craft.getPosition().heading / Math.PI) * -180,
+            4);
+        if(isVisible){ // Is goal in LOS of craft?
+            console.log("Goal is in sight, moving forward!");
+            craft.moveForward(0.5);
+        } else { // If not rotate till it is
+            console.log("Goal isn't in sight, rotating left till it is!");
+            craft.rotateAnticlockwise(0.5);
+        }
+    }
+}, 2000);
+```
+
 ## Writing Node Programs
 To write [node](https://nodejs.dev) programs you need to have the following [npm](https://www.npmjs.com) packages installed:
 
