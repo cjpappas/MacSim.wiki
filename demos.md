@@ -73,6 +73,8 @@ This example attempts to make the craft perform the station keeping task from th
     - If the craft is pointing at the goal, the craft will move forward towards the goal.
     - If the craft isn't pointing towards the goal, it will turn anticlockwise until it is.
 
+Note here we also use `setInterval` to get the make the algorithm loop. This is an alternative method to calling `craft.act` and allows you to create multiple loops if you so desire.
+
 ```js
 // From https://stackoverflow.com/questions/639695/how-to-convert-latitude-or-longitude-to-meters
 function measure(lat1, lon1, lat2, lon2){  // generally used geo measurement function
