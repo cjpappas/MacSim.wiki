@@ -5,7 +5,7 @@ As a basis, we recommend you learn processing.  The best two resources are
 
 There are versions of both texts in Processing (Java-based) and P5.js (JavaScript-based).  Since layer 1 is based on JavaScript, that is preferred but it does not really matter.
 
-The concepts you will need to bring forward are:
+The concepts you will need to bring forward from this layer are:
 
   * Variables
   * Conditions
