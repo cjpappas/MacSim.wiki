@@ -15,7 +15,7 @@ Typical steering is done by a rudder which adjusts which direction a vehicle mov
 
 To turn left, we put positive thrust on the right propeller and negative thrust on the right propeller.  It is like rowing a canoe from both sides at once.
 
-Thus, boats with skid steering can, theoretically, rotate on the spot to face any direction they need to.
+Thus, boats with skid-steering can, theoretically, rotate on the spot to face any direction they need to.
 
 For station-keeping, [skid-steering is a big advantage](https://www.youtube.com/watch?v=rpiNZSJoHKw).  [The WAM-V](https://www.wam-v.com/wam-v-16-asv) is capable of skid-steering.
 
