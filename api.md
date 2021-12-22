@@ -3,16 +3,14 @@ This page contains information about interacting with the simulation through the
 * Using [node](https://nodejs.org/en/)
 
 ## Getting the api
+
 Currently to access the simulation through the browser, you need to run the docker image on your local machine. From there you should be able to open `hud.html` in your browser, which will establish a connection to the simulator. In future we intended to have a version of the simulation running remotely to avoid needing to run it on your local machine.
 
 To use the api in a node-based application, you can either download the file from the browser (outline in the section above) or copy the api directly from this repository (or your local version of it).
 
 ## Overview
-The api directly exposes three functions. The `init(url)` function takes a url (of the simulation) and is responsible for setting up a connection to the server and subscribing to the various topics. The function will return an object, which contains functions for interacting with the server. **Note** these function will return default values until a simulation is running, so please ensure that you have started a simulation before trying to initialise a connection with `init(url)`. The other two functions `start_sim(type)` and `stop_sim()` allow you to programatically control the simulation. The `start_sim(type)` takes a given type of simulation to start. At the moment of writing, the only valid stimulation is `"station_keeping"` (with more to be added in future). We recommend waiting roughly 5 seconds after calling these functions to ensure that the simulation has had an adequate amount of time to start up or shutdown. For example, this snippet of code is taken from our hud interface:
-```js
-start_sim("station_keeping");
-setTimeout(() => window.location.reload(), 5000);
-```
+
+The api directly exposes four functions. The `init(url)` function takes a url (of the simulation) and is responsible for setting up a connection to the server and subscribing to the various topics. The function will return an object, which contains functions for interacting with the server. **Note** these function will return default values until a simulation is running, so please ensure that you have started a simulation before trying to initialise a connection with `init(url)`. The other two functions `start_sim(type)` and `stop_sim()` allow you to programatically control the simulation. The `start_sim(type)` takes a given type of simulation to start. If starting and stopping the simulation from a node program, we recommend waiting roughly 5 seconds after calling these functions to ensure that the simulation has had an adequate amount of time to start up or shutdown. The last function is `getUrls` which returns an object containing urls for the server, websocket and camera stream.
 
 The functions provided by `init(url)` allow you to retrieve information about the current state of the simulation (via getters) and provide control over the craft at both a high and low level. High level control functions return a [promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) which can be chained together (see example below), while low level control functions return immediately. A full list of functions can be found below.
 
@@ -44,24 +42,24 @@ setInterval(() => {
 }, 3000);
 ```
 
-The api allows you to optionally provide a `setup` and an `act` method.
+The api allows you to optionally provide a `setup` and an `act` method to the `init` function.
 
 - The `setup` method is run once after the connection to the server is established and the ROS topics have been subscribed to.
 - The `act` method is a loop that is run every second after the `startSim` function has been called. This function can be reassigned through the built-in code editor whilst the simulation is running.
 
 ## Data specification
+
 This section outlines how data is received, stored and exposed to the user via the api. Data in the general section exist for all simulations, whereas data in specified sections **only** exist for said simulations. If you try to access this from a different type of simulation, it will be `undefined`.
 
 **NOTE** The browser-based version of the api will not subscribe to the camera topics published by ROS. Instead the browser streams the camera data from a web server on `localhost:8080`.
 
 ### General
+
 | Data | Description | Topic | Incoming Type | Stored Location | Stored Type |
 | ---- | ----------- | ------ | ------------- | --------------- | ----------- |
-| Latitude | Current latitude of the craft | `/wamv/sensors/gps/gps/fix` | `float` | `getPosition().lat` | `float` |
-| Longitude | Current longitude of the craft | `/wamv/sensors/gps/gps/fix` | `float` | `getPosition().lng` | `float` |
-| Heading | Current heading of the craft, stored as radians from east, anticlockwise | `/wamv/sensors/imu/imu/data` | `float` representing a [quaternion](https://en.wikipedia.org/wiki/Quaternion) | `getPosition().heading` | `float` representing radians anticlockwise from east |
-| X velocity | The current estimated velocity of the craft in the west direction | `/wamv/sensors/gps/gps/fix_velocity` | `float` estimated to represent metres per second | `getGPSVelocity().x` | `float` (in future will be knots) |
-| Y velocity | The current estimated velocity of the craft in the north direction | `/wamv/sensors/gps/gps/fix_velocity` | `float` estimated to represent metres per second | `getGPSVelocity().y` | `float` (in future will be knots) |
+| Distance | Current distance of the craft from reference point. Reference point will be the starting position of the craft in the sim or the position of the craft when the simulation is connect to if its already running. | `/wamv/sensors/gps/gps/fix` | `float` representing latitude, longitude and heading | `getPosition().r` | `float` |
+| Angle | Current angle of the craft from reference point. Reference point will be the starting position of the craft in the sim or the position of the craft when the simulation is connect to if its already running. | `/wamv/sensors/gps/gps/fix` | `float` representing latitude, longitude and heading | `getPosition().theta` | `float` |
+| Bearing | Current bearing of the craft, stored as radians from east, anticlockwise | `/wamv/sensors/imu/imu/data` | `float` representing a [quaternion](https://en.wikipedia.org/wiki/Quaternion) | `getVelocity().r` | `float` representing radians anticlockwise from east |
 | Name | Name of the current task being run by the sim | `/vrx/task/info` | `string` | `getTaskInfo().name` | `string` |
 | State | State of the current task - one of "initial", "ready", "running", "finished" | `/vrx/task/info` | `string` | `getTaskInfo().state` | `string` |
 | Ready time | Sim time when task will be in "ready" state in seconds | `/vrx/task/info` | `int` | `getTaskInfo().ready_time` | `int` representing seconds |
@@ -89,8 +87,12 @@ This section contains information on the actual methods exposed by the api. The 
 ```js
 {
   getPosition,
-  getGoalPosition,  // <-- ONLY FOR STATION KEEPING SIMULATION
-  getGPSVelocity,
+  getVelocity,
+  getGoalPosition,        // <-- ONLY FOR STATION KEEPING (TASK 1)
+  getGoalVelocity,        // <-- ONLY FOR STATION KEEPING (TASK 1)
+  getWayfindingPositions, // <-- ONLY FOR WAYFINDING (TASK 2)
+  getAnimalPositions,     // <-- ONLY FOR WILDLIFE (TASK 4)
+  getBlackboxPing,        // <-- ONLY FOR GYMKHANA (TASK 5)
   getImages,
   getTaskInfo,
   getWindInfo,
@@ -100,14 +102,17 @@ This section contains information on the actual methods exposed by the api. The 
     setLateralThrusterAngle,
     setLeftThrusterPower,
     setRightThrusterPower,
-    setLateralThrusterPower
+    setLateralThrusterPower,
+    sendPerceptionGuess,  // <-- ONLY FOR PERCEPTION (TASK 3)
+    fireBallShooter       // <-- ONLY FOR SCAN, DOCK, DELIVER (TASK 6)
   },
   moveForward,
   moveBackwards,
   rotateAnticlockwise,
   rotateClockwise,
   stop,
-  act
+  act,
+  log
 }
 ```
 - `startSim(type : String, craft: Object) : void` - Sends a request to the server to start a given type of simulation. Currently, type can only be "station_keeping". This function also calls the act method contained in the craft object, in a loop that will run until the simulation is finished.
